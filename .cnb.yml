@@ -123,3 +123,6 @@ main:
                 branch: main
                 git_user: ${GIT_USERNAME}
                 git_email: ${GIT_EMAIL}
+                # git-sync 插件源码：PLUGIN_FORCE 非空时推送追加 --force，
+                # 强制覆盖镜像仓库，抹平镜像侧本地没有的 commit
+                force: true
