@@ -112,6 +112,12 @@ bash install_gpg_keys.sh
 - 创建 CNB PR 前，先检查本仓库 `.cnb.yml` 是否配置了到 Github 的同步/镜像能力（重点 grep `git-sync` / `github-mirror` / `sync-github` / `github.com` 等关键字）；若存在，则同步在 Github 镜像仓库创建完全一致的 PR。
 - 若 `.cnb.yml` 中**没有任何**同步到 Github 的 stage（如仅有 `docker build & push`、知识库更新、代码扫描、NPC 触发等），则该仓库不适用本条双端同步要求，本 PR 只需在 CNB 维护即可。
 
+### 3.6 修改前必须查阅 AstrBot 源码（强制）
+- **凡涉及调用 AstrBot 内置 API / SDK 的修改（如 `event.plain_result`、`event.send`、`MessageChain`、`plain_result`、`MessageEventResult`、`filter`、`Star`、`Context` 等），修改前必须先查阅 AstrBot 上游源码，严禁凭记忆或通用经验盲猜接口语义**。
+- 源码获取方式：`git clone --depth 1 https://github.com/AstrBotDevs/AstrBot.git`，重点查阅 `astrbot/core/platform/astr_message_event.py`（`plain_result` / `send` 等返回值与发送契约）、`astrbot/core/message/message_event_result.py`（`MessageEventResult` 语义）、`astrbot/api/`（对外 API 定义）。
+- 只读本插件代码 + AstrBot 文档**不够**：文档描述可能有歧义，函数签名、返回对象的真值语义（如返回对象是否 falsy）由源码的唯一事实为准。
+- 本插件自身代码的既有实现同样可能已坏（语法错误、契约违约），**不能以"原有代码就是这样"作为正确性依据**，应以 AstrBot 源码契约 + 本插件调用方实际用法（`await` 取返回值等）交叉验证后再改。
+
 ## 4. 持续集成与部署规范 (CI/CD - .cnb.yml)
 
 ### 4.1 配置文件规范
@@ -133,10 +139,12 @@ bash install_gpg_keys.sh
 
 ## 5. 特定业务逻辑指导 (Domain Specifics)
 
-### 5.1 上游 AI 接口调用（Gitee AI）
-- **多 Key 轮询**：通过 `GiteeAIClient._get_next_api_key()` 按索引轮询多个 API Key；新增/调整 Key 解析逻辑时须保持 `parse_api_keys` 对「字符串」与「列表」两种配置的兼容。
-- **限流与错误转换**：上游为 OpenAI 兼容接口，`429 Too Many Requests`、认证失败、`5xx` 等异常须在 API 层统一转换为中文 `RuntimeError`，由命令层捕获后回包友好提示，禁止把原始堆栈直接抛给用户。
-- **防抖与并发**：请求统一走 `core/command_utils.check_rate_limit`（`DEBOUNCE_SECONDS=10`）与 `is_processing` 互斥，避免同一用户高频触发生图。
+### 5.1 表情包链路与上游接口调用（桑帛云）
+- **配置即代码**：指令清单完全来自 `api_config.json`（`EMOJI_COMMANDS` / `_create_emoji_handler` 按其键动态注册），代码中不得硬编码指令列表；新增指令只改 JSON。
+- **热更新不对称（预期行为，勿「修」）**：`emoji.fetch_image` 每次调用重新读 JSON（生产改 JSON 即生效）；`main.py` 的 `EMOJI_COMMANDS` 为启动时一次性加载，`表情包` 帮助指令需重启才同步——两处长度短期不一致属正常。
+- **上游契约**：桑帛云 API（`api.lolimi.cn`）为 GET `…/api.php?QQ=<QQ号>`，`200` 时二进制直接 `Image.fromBytes` 回包；非透传错误转中文 `Plain`，发起失败（网络/`aiohttp.ClientError`）同样只回中文提示，**不抛异常给调用方**。
+- **自我防御**：`parse_target` 解析 At 组件；被@机器人自己时随机回一条 `self_text` 语料并**直接 `event.send` 后返回 `None`**（调用方据此跳过 `fetch_image`），其他情况返回被@用户 QQ 号；无 At 返回 `None`，命令层回「请@一个用户」。
+- **动手前查源码**：改动涉及 `event.plain_result` / `event.send` / `MessageChain` 等 AstrBot API 时，先按 §3.6 查阅上游源码，不凭记忆改。
 
 ## 6. CNB OpenAPI 操作规范 (CNB OpenAPI Operations)
 

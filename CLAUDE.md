@@ -1,0 +1,65 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 项目速览
+
+AstrBot 插件 `astrbot_plugin_emojis`：根据 `@机器人 指令@目标用户` 的格式，调用桑帛云 API（`api.lolimi.cn`）制作表情包并回传图片。代码量极小（两个 Python 文件约 150 行），**配置即代码**：指令集合完全由 `api_config.json` 驱动。
+
+> 详细的项目约定（提交规范、GPG 签名、编码规范、CNB 流水线、记忆库等）见仓库根目录 **`AGENTS.md`**，那是权威规范来源，本文件不重复其全文。
+
+## 常用命令
+
+```bash
+# 安装运行依赖（唯一依赖：aiohttp）
+pip install -r requirements.txt
+
+# 提交前必跑（AGENTS.md 1.4 强制要求）：pre-commit（ruff lint + format + 基础检查）
+pre-commit run --all-files
+
+# GPG 签名环境初始化（commit 前必须执行一次，AGENTS.md 1.5 强制要求）
+bash install_gpg_keys.sh
+git commit -S -- <files>
+git log --show-signature   # 确认签名落在个人密钥上
+
+# 本地联调：把插件目录放进 AstrBot 的 data/plugins/astrbot_plugin_emojis/ 即可运行，无需任何配置
+```
+
+无测试套件：本仓库没有测试目录，验证方式为 pre-commit 的 ruff 检查 + 在 AstrBot 环境实际发消息验证指令链路。
+
+## 架构与数据流
+
+```
+用户消息 "拍@xxx"
+  └─ main.py: Emojis(Star)
+       ├─ @filter.command 动态注册（模块导入时按 api_config.json 的键生成全部 handler）
+       └─ _handle_emoji(event, command_name)
+            ├─ emoji.parse_target(event)   # At 组件解析；@到机器人自己 → 随机回 self_text 语料并返回 None
+            └─ emoji.fetch_image(ids, command_name)
+                 ├─ load_api_config()      # 每次调用热读取 api_config.json（改 JSON 无需重启）
+                 ├─ GET https://api.lolimi.cn/API/face_xxx/api.php?QQ=<QQ号>
+                 └─ MessageChain(Image.fromBytes(binary)) 回包；HTTP 错误统一转中文 Plain 提示
+```
+
+关键文件：
+
+| 文件 | 职责 |
+| --- | --- |
+| `main.py` | `Emojis(Star)` 插件类；`_create_emoji_handler` 工厂按 JSON 键动态注册命令 handler；`表情包` 指令列出全部指令 |
+| `emoji.py` | `parse_target`（At 解析 + 自我防御）、`fetch_image`（桑帛云 HTTP 调用，错误转中文回包）、`self_text`（15 条卖萌语料） |
+| `api_config.json` | 指令→URL 映射表（当前 16 个指令），是命令清单的**唯一事实来源**；新增指令只改此文件，代码零改动 |
+
+> 细节（目录结构、指令全集、CI/CD 要点）见 AGENTS.md §10 与 §4。
+
+## 修改时的注意点
+
+- **新增指令**：只需往 `api_config.json` 加键值对（如 `"捏": "https://api.lolimi.cn/API/face_xxx/api.php"`），`EMOJI_COMMANDS` 和命令注册在启动时自动同步；代码里不要硬编码指令列表。
+- **热更新语义**：`fetch_image` 每次调用都重新读 JSON，因此生产环境改 JSON 即生效；`main.py` 的 `EMOJI_COMMANDS` 是启动时一次性加载，改 JSON 后需重启才反映到 `表情包` 帮助指令——两者长度不一致属预期，不要「修」。
+- **错误处理契约**：`fetch_image` / `parse_target` 永不抛异常给调用方，一律构造 `MessageChain` 回中文提示；改这两个函数时保持此契约。
+- **AstrBot API**：凡涉及 `event.plain_result` / `event.send` / `MessageChain` 等调用，先查 AstrBot 上游源码（AGENTS.md 3.6），不凭记忆改。
+- **无状态**：插件无对话历史、无 LLM、无配置项（`_conf_schema.json` 为空），不引入这些依赖。
+- **提交必须是中文**（Angular 格式 `type(scope): subject`，AGENTS.md 1.1–1.3）；`docs`/`chore` 等提交同样走 pre-commit 与签名流程。
+- **CNB 推送约束**：禁止直接 push 主分支，走 PR。`.cnb.yml` 的 `main: push` 事件是 git-sync 镜像同步（`force: true`）；由于存在这个同步 stage，按 AGENTS.md §3.5 **必须在 GitHub 镜像仓库创建完全一致的 PR**（同名、同分支、同内容），双侧 PR 一次建齐，不建 GitHub PR 则双端不同步。
+- **链上存证**：README 表 + `DEPOSIT.md` 记录蚂蚁链存证，改动版本时需按其流程另存证。
+- **导入路径大小写陷阱**：`main.py:6` 导入 `data.plugins.astrbot_plugin_emoji`（单数），而插件注册名/仓库名是 `astrbot_plugin_emojis`（复数）——本地联调解压时目录名必须保持单数，否则模块导入失败；这是上游遗留，不要「顺手统一」。
+- **两套 CI 别混淆**：`.cnb.yml` 是 CNB 云端流水线（dev 工作区 + push 镜像同步）；`.github/workflows/`（trufflehog、CodeQL 等）仅作用于 GitHub 镜像仓库，排查流水线问题时先确认改的是哪一侧。
