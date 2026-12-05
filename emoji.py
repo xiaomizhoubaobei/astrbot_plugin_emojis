@@ -82,8 +82,7 @@ async def parse_target(event):
             if str(comp.qq) == str(event.get_self_id()):
                 # 激活自我防御逻辑：随机选择一条回复语料
                 selected_text = random.choice(self_text)
-                yield event.plain_result(selected_text)
-                return
+                return event.plain_result(selected_text)
             # 否则返回被@的用户QQ号
             return str(comp.qq)
     return None

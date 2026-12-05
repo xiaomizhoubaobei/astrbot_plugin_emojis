@@ -2,10 +2,12 @@ $:
     vscode:
         - docker:
             image: docker.cnb.cool/xmzzuzhi/cnb-docker/python:0.0.1
+            volumes:
+              - /root/.cache/pip:copy-on-write
           imports:
             - https://cnb.cool/XMZZUZHI/key/-/blob/main/Claude.yml
           runner:
-            cpus: 32
+            cpus: 64
           services:
             - vscode
             - docker
@@ -13,41 +15,26 @@ $:
               - name: 授予install_gpg_keys.sh权限
                 script:
                     - chmod +x /workspace/install_gpg_keys.sh
-              - name: 安装iflow CLI
-                script:
-                    - npm i -g @iflow-ai/iflow-cli@latest --verbose
-                    - echo "iflow CLI安装完成"
-              - name: 下载并替换settings.json
-                script:
-                    - mkdir -p /root/.iflow
-                    - curl -o /root/.iflow/settings.json https://cnb-1329111128.cos.ap-guangzhou.myqcloud.com/1.json
-                    - echo "已下载并替换 /root/.iflow/settings.json"
               - name: 安装claude CLI
                 script:
-                    - npm install -g @anthropic-ai/claude-code --verbose
+                    - npm install -g @anthropic-ai/claude-code
                     - echo "claude CLI安装完成"
-              - name: 安装OpenCode并配置
-                script:
-                    - npm install -g opencode-ai --verbose
-                    - echo "OpenCode安装完成"
-                    - mkdir /root/.config/opencode/
-                    - curl -o /root/.config/opencode/opencode.json https://cnb-1329111128.cos.ap-guangzhou.myqcloud.com/opencode.json
               - name: 安装qwen CLI
                 script:
-                    - npm install -g @qwen-code/qwen-code@latest --verbose
+                    - npm install -g @qwen-code/qwen-code@latest
                     - echo "qwen CLI安装完成"
               - name: 安装CodeBuddy CLI
                 script:
-                    - npm install -g @tencent-ai/codebuddy-code --verbose
+                    - npm install -g @tencent-ai/codebuddy-code
                     - echo "CodeBuddy CLI安装完成"
-              - name: 安装KIMI code
-                script:
-                    - curl -LsSf https://code.kimi.com/install.sh | bash
-                    - echo "KIMI code安装完成"
               - name: 安装Qoder CLI
                 script:
                   - curl -fsSL https://qoder.com/install | bash
                   - echo "Qoder CLI安装完成"
+              - name: 安装OpenViking
+                script:
+                    - uv tool install openviking --upgrade
+                    - echo "OpenViking安装完成"
               - name: 安装sudo更新APT源
                 script:
                     - sudo apt-get update
@@ -58,16 +45,66 @@ $:
                     - sudo apt-get install -y git-lfs
                     - git lfs install
                     - echo "Git LFS安装完成"
-              - name: 安装iflow智能体
-                script:
-                    - chmod +x /workspace/install_agents.sh
-                    - /workspace/install_agents.sh
               - name: 克隆Astrbot并重新克隆
+                # 整段放在同一个 script 块里：CNB 会把 script 数组用 && 拼接，
+                # 多行 for 循环与后续命令拼在一起会产生 "&& unexpected" 语法错误。
                 script:
-                  - git clone https://github.com/AstrBotDevs/AstrBot.git /tmp/astrbot-tmp
-                  - cp -r /tmp/astrbot-tmp/astrbot /workspace
-                  - rm -rf /tmp/astrbot-tmp
-                  - git clone https://github.com/AstrBotDevs/AstrBot.git
+                    - |
+                      set -e
+                      for i in 1 2 3; do
+                        git clone https://github.com/AstrBotDevs/AstrBot.git /tmp/astrbot-tmp && break
+                        echo "第 $i 次克隆失败，10 秒后重试"
+                        rm -rf /tmp/astrbot-tmp
+                        sleep 10
+                      done
+                      test -d /tmp/astrbot-tmp/astrbot || { echo "❌ AstrBot 源码拉取失败"; exit 1; }
+                      cp -r /tmp/astrbot-tmp/astrbot /workspace
+                      rm -rf /tmp/astrbot-tmp
+                      git clone https://github.com/AstrBotDevs/AstrBot.git
+              - name: 恢复OpenViking记忆并启动
+                # 恢复上次流水线产物到本环境，再启动 server 供 agent 使用。
+                script:
+                    - |
+                      set -e
+                      # CNB 工作区注入 TENCENT_SECRET_ID/KEY，映射为 tccli 读取的 TENCENTCLOUD_ 前缀
+                      export TENCENTCLOUD_SECRET_ID="${TENCENT_SECRET_ID}" TENCENTCLOUD_SECRET_KEY="${TENCENT_SECRET_KEY}"
+                      mkdir -p /root/.openviking/data
+                      # ov.conf 不随快照走：从工作区注入的 DASHSCOPE_API_KEY 现场生成
+                      # （ov.conf 不支持 ${VAR} 展开，只能由 shell 展开写入）
+                      KEY="${DASHSCOPE_API_KEY}"
+                      printf '{\n  "service_name": "openviking-server",\n  "storage": {\n    "workspace": "/root/.openviking/data",\n    "vectordb": { "name": "context", "backend": "local" },\n    "agfs": { "backend": "local" }\n  },\n  "embedding": {\n    "dense": {\n      "provider": "dashscope",\n      "model": "text-embedding-v4",\n      "api_key": "%s",\n      "dimension": 1024,\n      "input": "text"\n    }\n  },\n  "vlm": {\n    "provider": "dashscope",\n    "model": "qwen-plus",\n    "api_key": "%s"\n  }\n}\n' "${KEY}" "${KEY}" > /root/.openviking/ov.conf
+                      chmod 600 /root/.openviking/ov.conf
+                      if tccli cos download --bucket openviking-snapshots-1329111128 --region ap-guangzhou \
+                          --cos_key ${CNB_REPO_NAME}/agfs.tar.gz --local_path /tmp/agfs.tar.gz >/dev/null 2>&1; then
+                        tar xzf /tmp/agfs.tar.gz -C /root/.openviking/data/
+                        echo "已恢复上次流水线记忆产物"
+                      else
+                        echo "无历史快照，跳过恢复（首次流水线）"
+                      fi
+                      nohup openviking-server --host 127.0.0.1 --port 1933 \
+                        > /root/.openviking/server.log 2>&1 < /dev/null &
+                      sleep 20
+                      curl -sf http://127.0.0.1:1933/ready || { echo "❌ OpenViking 启动失败"; tail -20 /root/.openviking/server.log; exit 1; }
+                      # reindex 依赖 server 在线，放在 ready 之后重建向量索引
+                      ov reindex viking://user/default/memories --wait true
+                      echo "OpenViking server 就绪，索引已重建"
+          endStages:
+            - name: 同步OpenViking记忆到COS
+              # 工作区结束时停服→打包 AGFS→上传专用桶，下次启动据此恢复记忆产物。
+              script:
+                - |
+                  set -e
+                  # 凭证映射同恢复 stage
+                  export TENCENTCLOUD_SECRET_ID="${TENCENT_SECRET_ID}" TENCENTCLOUD_SECRET_KEY="${TENCENT_SECRET_KEY}"
+                  # 引号拼接拆断字面量，避免 pkill 匹配到本脚本自身命令行
+                  PAT='openviking''-server'
+                  pkill -f "$PAT" 2>/dev/null || true
+                  sleep 3
+                  tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
+                  tccli cos upload --bucket openviking-snapshots-1329111128 --region ap-guangzhou \
+                    --local_path /tmp/agfs.tar.gz \
+                    --cos_key ${CNB_REPO_NAME}/agfs.tar.gz
+                  echo "记忆快照已同步到COS"
 
 main:
       push:
@@ -86,3 +123,6 @@ main:
                 branch: main
                 git_user: ${GIT_USERNAME}
                 git_email: ${GIT_EMAIL}
+                # git-sync 插件源码：PLUGIN_FORCE 非空时推送追加 --force，
+                # 强制覆盖镜像仓库，抹平镜像侧本地没有的 commit
+                force: true
