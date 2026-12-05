@@ -80,9 +80,13 @@ async def parse_target(event):
         if isinstance(comp, At):
             # 检查是否是@机器人自己
             if str(comp.qq) == str(event.get_self_id()):
-                # 激活自我防御逻辑：随机选择一条回复语料
+                # 激活自我防御逻辑：随机回复一条语料，不制作表情
                 selected_text = random.choice(self_text)
-                return event.plain_result(selected_text)
+                msg = MessageChain()
+                msg.chain = [Plain(selected_text)]
+                await event.send(msg)
+                # 返回 None 让调用方跳过 fetch_image
+                return
             # 否则返回被@的用户QQ号
             return str(comp.qq)
     return None
