@@ -1,7 +1,9 @@
-"""先注册测试桩，再启动 coverage 运行 pytest，输出覆盖率摘要与 coverage.xml。
+"""先加载 conftest（真实 AstrBot 导入 + data.plugins 挂载），再启动 coverage
+运行 pytest，输出覆盖率摘要与 coverage.xml。
 
-直接用 ``coverage run -m pytest`` 时，coverage 会在 conftest 建立桩前解析
-``--source``，导致主插件文件不在数据口径内。本脚本把顺序固定为「建桩 -> 开 coverage」。
+先用 ``coverage run -m pytest`` 时，coverage 会在 conftest 完成 sys.path /
+模块视图准备前解析 ``--source``，导致主插件文件不在数据口径内。本脚本把顺序
+固定为「加载 conftest -> 开 coverage」。
 
 用法::
 
@@ -16,7 +18,7 @@ from pathlib import Path
 
 from coverage import Coverage
 
-# 关键顺序：先由 conftest 建立 AstrBot 桩与插件模块视图，再构造 Coverage
+# 关键顺序：先由 conftest 完成 AstrBot 导入与插件模块视图，再构造 Coverage
 import tests.conftest  # noqa: F401
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
