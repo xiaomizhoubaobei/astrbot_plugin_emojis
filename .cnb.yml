@@ -83,8 +83,24 @@ $:
                       fi
                       nohup openviking-server --host 127.0.0.1 --port 1933 \
                         > /root/.openviking/server.log 2>&1 < /dev/null &
-                      sleep 20
-                      curl -sf http://127.0.0.1:1933/ready || { echo "❌ OpenViking 启动失败"; tail -20 /root/.openviking/server.log; exit 1; }
+                      # 轮询 /ready（上限 120 秒）替代硬编码 sleep，
+                      # 避免大快照冷启动超时被误杀；进程提前退出则立即失败
+                      READY=0
+                      for i in $(seq 1 60); do
+                        curl -sf http://127.0.0.1:1933/ready >/dev/null 2>&1 && { READY=1; break; }
+                        if ! pgrep -x openviking-server >/dev/null 2>&1; then break; fi
+                        sleep 2
+                      done
+                      if [ "$READY" != "1" ]; then
+                        echo "❌ OpenViking 启动失败（等待 $((i*2)) 秒未就绪）"
+                        echo "--- server.log 全文 ---"
+                        cat /root/.openviking/server.log
+                        echo "--- 进程状态 ---"
+                        ps aux | grep -E '[o]penviking' || echo "（openviking-server 进程已不存在）"
+                        echo "--- dmesg 尾部（查 OOM/段错误）---"
+                        dmesg 2>/dev/null | tail -20 || true
+                        exit 1
+                      fi
                       # reindex 依赖 server 在线，放在 ready 之后重建向量索引
                       ov reindex viking://user/default/memories --wait true
                       echo "OpenViking server 就绪，索引已重建"
