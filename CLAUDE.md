@@ -56,7 +56,7 @@ git log --show-signature   # 确认签名落在个人密钥上
 - **新增指令**：只需往 `api_config.json` 加键值对（如 `"捏": "https://api.lolimi.cn/API/face_xxx/api.php"`），`EMOJI_COMMANDS` 和命令注册在启动时自动同步；代码里不要硬编码指令列表。
 - **热更新语义**：`fetch_image` 每次调用都重新读 JSON，因此生产环境改 JSON 即生效；`main.py` 的 `EMOJI_COMMANDS` 是启动时一次性加载，改 JSON 后需重启才反映到 `表情包` 帮助指令——两者长度不一致属预期，不要「修」。
 - **错误处理契约**：`fetch_image` / `parse_target` 永不抛异常给调用方，一律构造 `MessageChain` 回中文提示；改这两个函数时保持此契约。
-- **AstrBot API**：凡涉及 `event.plain_result` / `event.send` / `MessageChain` 等调用，先查 AstrBot 上游源码（AGENTS.md 3.6），不凭记忆改。
+- **改源码前先查 AstrBot 上游源码（强制）**：任何修改 `main.py` / `emoji.py` 源码的任务（不限 AstrBot API 调用，也包括语法、异步生成器、返回值真值语义等），动手前必须先查 AstrBot 上游源码（`AstrBot/` 目录已在本机克隆，重点看 `astrbot/core/platform/astr_message_event.py`、`astrbot/core/message/message_event_result.py`、`astrbot/api/`），以源码契约为唯一事实，严禁凭记忆或通用经验盲猜；不查源码直接改代码属于违规（AGENTS.md 3.6）。
 - **无状态**：插件无对话历史、无 LLM、无配置项（`_conf_schema.json` 为空），不引入这些依赖。
 - **提交必须是中文**（Angular 格式 `type(scope): subject`，AGENTS.md 1.1–1.3）；`docs`/`chore` 等提交同样走 pre-commit 与签名流程。
 - **CNB 推送约束**：禁止直接 push 主分支，走 PR。`.cnb.yml` 的 `main: push` 事件是 git-sync 镜像同步（`force: true`）；由于存在这个同步 stage，按 AGENTS.md §3.5 **必须在 GitHub 镜像仓库创建完全一致的 PR**（同名、同分支、同内容），双侧 PR 一次建齐，不建 GitHub PR 则双端不同步。
