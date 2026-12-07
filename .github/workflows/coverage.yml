@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 安装 uv（依赖同步工具）
-        uses: astral-sh/setup-uv@e17650b7a1c406a3b51a537b25b7c6ba48b26cd9 # v10.4.2
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: /tmp/astrbot/pyproject.toml
