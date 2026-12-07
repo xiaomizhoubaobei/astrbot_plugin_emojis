@@ -44,7 +44,12 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-          cache-dependency-glob: /tmp/astrbot/pyproject.toml
+          # uv 缓存的是 AstrBot 的重依赖 wheel（~200MiB）。AstrBot 的
+          # pyproject 在后续 clone 步骤才出现，setup-uv 无法提前 hash，
+          # 故 key 锚定插件自身的 requirements（仅 aiohttp/pytest 等轻包，
+          # 几乎不变）：AstrBot 上游改依赖时 key 不变、缓存照常命中，
+          # uv 仍按其 pyproject 重新解析，新版本照常下载，不影响正确性。
+          cache-dependency-glob: "requirements*.txt"
 
       - name: 克隆 AstrBot 上游源码
         # 冒烟测试直连真实 AstrBot API（不打桩）：clone 最新源码后 uv 同步，
