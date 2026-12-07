@@ -3,7 +3,6 @@ import os
 import random
 
 import aiohttp
-
 from astrbot.api.all import *
 
 # 自我防御回复语料
