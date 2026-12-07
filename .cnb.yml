@@ -83,12 +83,16 @@ $:
                       fi
                       nohup openviking-server --host 127.0.0.1 --port 1933 \
                         > /root/.openviking/server.log 2>&1 < /dev/null &
+                      SERVER_PID=$!
                       # 轮询 /ready（上限 120 秒）替代硬编码 sleep，
-                      # 避免大快照冷启动超时被误杀；进程提前退出则立即失败
+                      # 避免大快照冷启动超时被误杀；进程提前退出则立即失败。
+                      # 注意：comm 最多 15 字符，17 字符的进程名会被截断，
+                      # pgrep -x 零匹配；pgrep -f 又会把含该字面量的本脚本
+                      # 自身进程匹配进来，故直接记 PID 用 kill -0 探活。
                       READY=0
                       for i in $(seq 1 60); do
                         curl -sf http://127.0.0.1:1933/ready >/dev/null 2>&1 && { READY=1; break; }
-                        if ! pgrep -x openviking-server >/dev/null 2>&1; then break; fi
+                        if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
                         sleep 2
                       done
                       if [ "$READY" != "1" ]; then
@@ -116,7 +120,13 @@ $:
                   PAT='openviking''-server'
                   pkill -f "$PAT" 2>/dev/null || true
                   sleep 3
-                  tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
+                  # 首次流水线无历史记忆产物，viking 目录可能不存在，跳过打包而非报错
+                  if [ -d /root/.openviking/data/viking ]; then
+                    tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
+                  else
+                    echo "无记忆产物，跳过打包"
+                    exit 0
+                  fi
                   tccli cos upload --bucket openviking-snapshots-1329111128 --region ap-guangzhou \
                     --local_path /tmp/agfs.tar.gz \
                     --cos_key ${CNB_REPO_NAME}/agfs.tar.gz
