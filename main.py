@@ -1,9 +1,10 @@
 import json
 import os
 
+from data.plugins.astrbot_plugin_emoji import emoji
+
 from astrbot.api.all import *
 from astrbot.api.event import AstrMessageEvent, filter
-from data.plugins.astrbot_plugin_emoji import emoji
 
 
 def _load_emoji_commands() -> list:
@@ -12,7 +13,8 @@ def _load_emoji_commands() -> list:
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             return list(json.load(f).keys())
-    except Exception:
+    except (OSError, json.JSONDecodeError):
+        # 文件缺失或 JSON 格式损坏时返回空列表
         return []
 
 

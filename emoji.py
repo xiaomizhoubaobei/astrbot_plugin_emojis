@@ -3,6 +3,7 @@ import os
 import random
 
 import aiohttp
+
 from astrbot.api.all import *
 
 # 自我防御回复语料
@@ -33,8 +34,8 @@ def load_api_config():
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
-        # 如果读取失败，返回空 dict
+    except (OSError, json.JSONDecodeError):
+        # 文件缺失或 JSON 格式损坏时返回空 dict，保证插件可用
         return {}
 
 
@@ -52,23 +53,26 @@ async def fetch_image(qq_number, flag):
     result = MessageChain()
     result.chain = []
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, params=params) as response:
-                if response.status == 200:
-                    image_data = await response.read()
-                    result.chain = [Image.fromBytes(image_data)]
-                    return result
-                else:
-                    try:
-                        error_text = await response.text()
-                    except Exception:
-                        error_text = response.reason
-                    result.chain = [
-                        Plain(
-                            f"表情包制作失败，状态码: {response.status}，错误信息: {error_text}"
-                        )
-                    ]
-                    return result
+        # 会话与请求共用一个上下文管理器，避免嵌套 async with
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(url, params=params) as response,
+        ):
+            if response.status == 200:
+                image_data = await response.read()
+                result.chain = [Image.fromBytes(image_data)]
+                return result
+            else:
+                try:
+                    error_text = await response.text()
+                except (aiohttp.ClientError, UnicodeDecodeError):
+                    error_text = response.reason
+                result.chain = [
+                    Plain(
+                        f"表情包制作失败，状态码: {response.status}，错误信息: {error_text}"
+                    )
+                ]
+                return result
     except aiohttp.ClientError as e:
         result.chain = [Plain(f"请求异常: {e}")]
         return result
