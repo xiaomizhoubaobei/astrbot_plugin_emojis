@@ -21,14 +21,13 @@ def _load_emoji_commands() -> list:
 EMOJI_COMMANDS = _load_emoji_commands()
 
 
-@register(
-    "astrbot_plugin_emojis",
-    "祁筱欣",
-    "一个表情包创建插件",
-    "v0.0.1",
-    "https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis.git",
-)
 class Emojis(Star):
+    """一个表情包创建插件。
+
+    按 `@机器人 指令@目标用户` 的格式调用桑帛云 API 制作表情包，
+    帮助信息会被 AstrBot 自动提取（`/plugin astrbot_plugin_emojis` 查看）。
+    """
+
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context)
         self.config = config

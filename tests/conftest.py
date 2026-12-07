@@ -1,13 +1,19 @@
-"""全局测试固件：注入 AstrBot API 桩，使 main.py / emoji.py 可在无宿主环境下导入。"""
+"""全局测试固件：直连真实 AstrBot API（源码克隆 + uv 同步），不打桩。
+
+前置条件：CI 的 coverage.yml 会克隆 AstrBot 上游源码并 uv sync，
+本模块顶部直接 `import astrbot.api.all`——缺失即收集期报错，
+而不是悄悄降级成桩（桩漂移正是这次 CI 报 NameError 的根因）。
+
+保留的唯一「模拟」是 data.plugins 挂载：main.py 按
+`data.plugins.astrbot_plugin_emoji`（目录单数，上游遗留大小写陷阱）导入
+emoji 模块，真实宿主加载插件时该路径天然存在，测试按此挂出。
+"""
 
 from __future__ import annotations
 
-import logging
 import sys
 import types
 from pathlib import Path
-from types import SimpleNamespace
-from typing import ClassVar
 
 import aiohttp
 import pytest
@@ -16,148 +22,15 @@ from .fakes import FakeAiohttpSession
 
 ROOT = Path(__file__).resolve().parents[1]
 
-COMMANDS: dict[str, object] = {}
-
-
-class AstrBotConfig(dict):
-    """配置对象桩，行为与 dict 一致。"""
-
-
-class Context:
-    def __init__(self, *args, **kwargs):
-        pass
-
-
-class Star:
-    def __init__(self, context):
-        self.context = context
-
-
-class Image:
-    """astrbot.api.all.Image 桩：支持 emoji.py 使用的 fromBytes 类方法。"""
-
-    def __init__(self, url: str = ""):
-        self.url = url
-
-    @classmethod
-    def fromBytes(cls, data: bytes):
-        obj = cls()
-        obj.data = data
-        return obj
-
-
-class Plain:
-    """astrbot.api.all.Plain 桩。"""
-
-    def __init__(self, text: str = ""):
-        self.text = text
-
-
-class MessageChain:
-    """astrbot.api.all.MessageChain 桩：.chain 为组件列表。"""
-
-    def __init__(self):
-        self.chain: list = []
-
-
-class At:
-    """astrbot.api.all.At 桩：parse_target 按 isinstance(comp, At) 识别。"""
-
-    def __init__(self, qq: str | int):
-        self.qq = qq
-
-
-class AstrMessageEvent:
-    """astrbot.api.event.AstrMessageEvent 桩。"""
-
-    def __init__(self, message: str = "", segments=None, self_id: str = "999999"):
-        self.message_str = message
-        self.message_obj = SimpleNamespace(
-            message=segments if segments is not None else []
-        )
-        self.self_id = self_id
-
-    def get_self_id(self):
-        return self.self_id
-
-    def plain_result(self, text):
-        return {"type": "plain", "data": text}
-
-    async def send(self, chain):
-        self.sent = chain
-
-
-class _Filter:
-    command_registry: ClassVar[dict[str, object]] = {}
-
-    @classmethod
-    def command(cls, name, aliases=None, **kwargs):
-        def decorate(func):
-            func._command_name = name
-            func._command_aliases = tuple(aliases or ())
-            COMMANDS[name] = func
-            cls.command_registry[name] = func
-            return func
-
-        return decorate
-
-
-def _install_astrbot_stub() -> None:
-    if "astrbot" in sys.modules:
-        return
-
-    astrbot = types.ModuleType("astrbot")
-    astrbot.__path__ = []
-    api = types.ModuleType("astrbot.api")
-    api.__path__ = []
-    event = types.ModuleType("astrbot.api.event")
-    star = types.ModuleType("astrbot.api.star")
-    all_mod = types.ModuleType("astrbot.api.all")
-
-    def register(*args, **kwargs):
-        def decorate(cls):
-            return cls
-
-        return decorate
-
-    api.logger = logging.getLogger("astrbot.test")
-    api.AstrBotConfig = AstrBotConfig
-    api.MessageChain = MessageChain
-    api.Plain = Plain
-    api.Image = Image
-    api.At = At
-    all_mod.register = register
-    all_mod.MessageChain = MessageChain
-    all_mod.Plain = Plain
-    all_mod.Image = Image
-    all_mod.At = At
-    all_mod.Star = Star
-    all_mod.Context = Context
-    event.filter = _Filter()
-    event.AstrMessageEvent = AstrMessageEvent
-    star.Context = Context
-    star.Star = Star
-
-    sys.modules.update(
-        {
-            "astrbot": astrbot,
-            "astrbot.api": api,
-            "astrbot.api.event": event,
-            "astrbot.api.star": star,
-            "astrbot.api.all": all_mod,
-        }
-    )
-    # 便于 `from astrbot.api.all import *` 的点号访问
-    astrbot.api = api
-    api.event = event
-    api.star = star
-    api.all = all_mod
-
-
-_install_astrbot_stub()
+# fail-loud：真实 AstrBot 不在位就宁可收集失败，也不用桩顶替
+import astrbot.api.all
+import astrbot.api.event  # noqa: F401
+from astrbot.api.event import AstrMessageEvent
+from astrbot.core.platform.astrbot_message import AstrBotMessage
+from astrbot.core.platform.message_type import MessageType
+from astrbot.core.platform.platform_metadata import PlatformMetadata
 
 # main.py 以 `from data.plugins.astrbot_plugin_emoji import emoji` 导入 emoji 模块
-# （单数目录名是上游遗留的大小写陷阱），测试环境同样要挂出该路径。
 if ROOT not in sys.path:
     sys.path.insert(0, str(ROOT))
 if "data" not in sys.modules:
@@ -179,10 +52,27 @@ pkg.emoji = _emoji_module
 sys.modules.update({"emoji": _emoji_module, "data.plugins.astrbot_plugin_emoji": pkg})
 
 
+def _make_event(
+    message: str = "", segments=None, self_id: str = "999999"
+) -> AstrMessageEvent:
+    """构造真实 AstrMessageEvent：事件契约（message_obj.message / get_self_id）
+    由真实实现提供，send 等平台出口方法由用例按需 patch。"""
+    message_obj = AstrBotMessage()
+    message_obj.type = MessageType.GROUP_MESSAGE
+    message_obj.self_id = self_id
+    message_obj.message = list(segments) if segments is not None else []
+    return AstrMessageEvent(
+        message_str=message,
+        message_obj=message_obj,
+        platform_meta=PlatformMetadata(name="test", description="测试", id="test"),
+        session_id="test",
+    )
+
+
 @pytest.fixture
 def make_event():
-    """返回 AstrMessageEvent 桩的工厂。"""
-    return lambda message="", segments=None: AstrMessageEvent(message, segments)
+    """返回真实 AstrMessageEvent 的工厂。"""
+    return _make_event
 
 
 @pytest.fixture
