@@ -105,6 +105,10 @@ $:
                         dmesg 2>/dev/null | tail -20 || true
                         exit 1
                       fi
+                      # ov CLI 自检语言与配置：容器每轮重建、ovcli.conf 不随快照走，
+                      # 全新环境直接跑 ov reindex 会因缺显示语言/缺 ovcli.conf 退出码 2。
+                      ov language zh-CN
+                      ov config add custom --name local --url http://127.0.0.1:1933 --activate
                       # reindex 依赖 server 在线，放在 ready 之后重建向量索引
                       ov reindex viking://user/default/memories --wait true
                       echo "OpenViking server 就绪，索引已重建"
