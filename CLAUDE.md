@@ -23,9 +23,13 @@ git commit -S -- <files>
 git log --show-signature   # 确认签名落在个人密钥上
 
 # 本地联调：把插件目录放进 AstrBot 的 data/plugins/astrbot_plugin_emojis/ 即可运行，无需任何配置
+
+# 冒烟测试 + 覆盖率（conftest 注入 AstrBot API 桩，无需真实宿主）
+pip install -r requirements.txt -r requirements-dev.txt
+python -m tests.run_coverage
 ```
 
-无测试套件：本仓库没有测试目录，验证方式为 pre-commit 的 ruff 检查 + 在 AstrBot 环境实际发消息验证指令链路。
+冒烟测试（`tests/test_smoke.py`）覆盖配置加载、At 解析、HTTP 回包、命令注册四大契约；`tests/conftest.py` 注入 AstrBot API 桩（桩的导出清单以 AstrBot 上游 `astrbot/api/all.py` 为准）。验证方式：pre-commit 的 ruff 检查 + 冒烟测试 + 在 AstrBot 环境实际发消息验证指令链路。
 
 ## 架构与数据流
 
