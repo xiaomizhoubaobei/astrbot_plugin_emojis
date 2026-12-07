@@ -83,8 +83,32 @@ $:
                       fi
                       nohup openviking-server --host 127.0.0.1 --port 1933 \
                         > /root/.openviking/server.log 2>&1 < /dev/null &
-                      sleep 20
-                      curl -sf http://127.0.0.1:1933/ready || { echo "❌ OpenViking 启动失败"; tail -20 /root/.openviking/server.log; exit 1; }
+                      SERVER_PID=$!
+                      # 轮询 /ready（上限 120 秒）替代硬编码 sleep，
+                      # 避免大快照冷启动超时被误杀；进程提前退出则立即失败。
+                      # 注意：comm 最多 15 字符，17 字符的进程名会被截断，
+                      # pgrep -x 零匹配；pgrep -f 又会把含该字面量的本脚本
+                      # 自身进程匹配进来，故直接记 PID 用 kill -0 探活。
+                      READY=0
+                      for i in $(seq 1 60); do
+                        curl -sf http://127.0.0.1:1933/ready >/dev/null 2>&1 && { READY=1; break; }
+                        if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
+                        sleep 2
+                      done
+                      if [ "$READY" != "1" ]; then
+                        echo "❌ OpenViking 启动失败（等待 $((i*2)) 秒未就绪）"
+                        echo "--- server.log 全文 ---"
+                        cat /root/.openviking/server.log
+                        echo "--- 进程状态 ---"
+                        ps aux | grep -E '[o]penviking' || echo "（openviking-server 进程已不存在）"
+                        echo "--- dmesg 尾部（查 OOM/段错误）---"
+                        dmesg 2>/dev/null | tail -20 || true
+                        exit 1
+                      fi
+                      # ov CLI 自检语言与配置：容器每轮重建、ovcli.conf 不随快照走，
+                      # 全新环境直接跑 ov reindex 会因缺显示语言/缺 ovcli.conf 退出码 2。
+                      ov language zh-CN
+                      ov config add custom --name local --url http://127.0.0.1:1933 --activate
                       # reindex 依赖 server 在线，放在 ready 之后重建向量索引
                       ov reindex viking://user/default/memories --wait true
                       echo "OpenViking server 就绪，索引已重建"
@@ -100,7 +124,13 @@ $:
                   PAT='openviking''-server'
                   pkill -f "$PAT" 2>/dev/null || true
                   sleep 3
-                  tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
+                  # 首次流水线无历史记忆产物，viking 目录可能不存在，跳过打包而非报错
+                  if [ -d /root/.openviking/data/viking ]; then
+                    tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
+                  else
+                    echo "无记忆产物，跳过打包"
+                    exit 0
+                  fi
                   tccli cos upload --bucket openviking-snapshots-1329111128 --region ap-guangzhou \
                     --local_path /tmp/agfs.tar.gz \
                     --cos_key ${CNB_REPO_NAME}/agfs.tar.gz
