@@ -60,6 +60,7 @@ git log --show-signature   # 确认签名落在个人密钥上
 - **无状态**：插件无对话历史、无 LLM、无配置项（`_conf_schema.json` 为空），不引入这些依赖。
 - **提交必须是中文**（Angular 格式 `type(scope): subject`，AGENTS.md 1.1–1.3）；`docs`/`chore` 等提交同样走 pre-commit 与签名流程。
 - **CNB 推送约束**：禁止直接 push 主分支，走 PR。`.cnb.yml` 的 `main: push` 事件是 git-sync 镜像同步（`force: true`）；由于存在这个同步 stage，按 AGENTS.md §3.5 **必须在 GitHub 镜像仓库创建完全一致的 PR**（同名、同分支、同内容），双侧 PR 一次建齐，不建 GitHub PR 则双端不同步。
+- **双侧 PR 程序化创建**：CNB 侧 `POST https://api.cnb.cool/{group}/{repo}/-/pulls`（Bearer `$CNB_TOKEN`），**必须同时带 `Content-Type` 与 `Accept: application/vnd.cnb.api+json` 双头**，只带 Content-Type 会 406；GitHub 侧用 `gh pr create`。误建可用 PATCH 修正。详见 AGENTS.md §3.5。
 - **链上存证**：README 表 + `DEPOSIT.md` 记录蚂蚁链存证，改动版本时需按其流程另存证。
 - **导入路径大小写陷阱**：`main.py:6` 导入 `data.plugins.astrbot_plugin_emoji`（单数），而插件注册名/仓库名是 `astrbot_plugin_emojis`（复数）——本地联调解压时目录名必须保持单数，否则模块导入失败；这是上游遗留，不要「顺手统一」。
 - **两套 CI 别混淆**：`.cnb.yml` 是 CNB 云端流水线（dev 工作区 + push 镜像同步）；`.github/workflows/`（trufflehog、CodeQL 等）仅作用于 GitHub 镜像仓库，排查流水线问题时先确认改的是哪一侧。

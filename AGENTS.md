@@ -111,6 +111,11 @@ bash install_gpg_keys.sh
 - 这是**强制性要求**，不得遗漏，确保 CNB 与 Github 镜像仓库的代码变更保持同步、可追踪。
 - 创建 CNB PR 前，先检查本仓库 `.cnb.yml` 是否配置了到 Github 的同步/镜像能力（重点 grep `git-sync` / `github-mirror` / `sync-github` / `github.com` 等关键字）；若存在，则同步在 Github 镜像仓库创建完全一致的 PR。
 - 若 `.cnb.yml` 中**没有任何**同步到 Github 的 stage（如仅有 `docker build & push`、知识库更新、代码扫描、NPC 触发等），则该仓库不适用本条双端同步要求，本 PR 只需在 CNB 维护即可。
+- **双侧 PR 的程序化创建（实操要点）**：无交互 CLI 时可按以下方式建 PR，无需人工点按钮。
+  - CNB 侧：`POST https://api.cnb.cool/{group}/{repo}/-/pulls`，`Authorization: Bearer $CNB_TOKEN`，body 为 `{"title","head","base","body"}`。**必须同时携带 `Content-Type: application/vnd.cnb.api+json` 与 `Accept: application/vnd.cnb.api+json` 两个头**——只带 `Content-Type`（即使值正确）也会返回 `406 either of 'application/json' or 'application/vnd.cnb.api+json' content type supported`，这是最容易踩的坑。
+  - CNB 侧误建/改单：`PATCH https://api.cnb.cool/{group}/{repo}/-/pulls/{number}`，同样的双头要求，body 传完整的 `{"title","body","head","base"}`。
+  - GitHub 镜像侧：推送同分支后用 `gh pr create --repo <mirror> --head <branch> --base main --title --body` 建同名同内容 PR，body 末尾按平台要求附生成声明。
+  - `CNB_TOKEN` / `CNB_API_ENDPOINT`（默认 `https://api.cnb.cool`）从构建环境变量取；若误建测试单，务必 PATCH 修正或关闭后再交付，避免 PR 列表残留垃圾单。
 
 ### 3.6 修改前必须查阅 AstrBot 源码（强制）
 - **凡涉及调用 AstrBot 内置 API / SDK 的修改（如 `event.plain_result`、`event.send`、`MessageChain`、`plain_result`、`MessageEventResult`、`filter`、`Star`、`Context` 等），修改前必须先查阅 AstrBot 上游源码，严禁凭记忆或通用经验盲猜接口语义**。
