@@ -750,5 +750,6 @@ pip install -r requirements.txt
 ### 10.7. CI/CD 要点（详见 .cnb.yml）
 
 - **vscode 事件（dev 工作区）**：CLI 安装（claude/qwen/CodeBuddy/Qoder）→ OpenViking 安装 → AstrBot 克隆（3 次重试）→ 记忆恢复+启动 server；`endStages` 结束时停服→tar AGFS→上传 COS；
+- **记忆写入侧（dev 工作区，勿删）**：恢复 stage 在 server 就绪后必须为 Claude Code 接 OpenViking MCP（`claude mcp add openviking http://127.0.0.1:1933/mcp`）——写入通道全靠它，删掉则 agent 零写入、快照恒空 ALL 写入路径（MCP 工具/会话上报）都需 agent 侧主动调用，server 无被动抓取钩子；备份守卫按非空 `.md` 计数（`server` 构造时事无条件 mkdir `viking/`，目录存在≠有记忆），tar 范围 `viking vectordb _system .ovgit`（vectordb 为向量索引、`vectordb.path=storage.workspace`，恢复侧另有 `ov reindex` 兜底）；
 - **push 事件**：纯 GitHub 镜像同步（git-sync，settings 内 `${GIT_*}` 认证）；
 - **凭证三通道**：`DASHSCOPE_API_KEY`（ov.conf 生成）/ `TENCENT_SECRET_*`（tccli COS）/ `GIT_*`（镜像同步），全部来自 CNB 注入，禁止落盘明文。

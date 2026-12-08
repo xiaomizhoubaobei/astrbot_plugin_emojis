@@ -111,7 +111,10 @@ $:
                       ov config add custom --name local --url http://127.0.0.1:1933 --activate
                       # reindex 依赖 server 在线，放在 ready 之后重建向量索引
                       ov reindex viking://user/default/memories --wait true
-                      echo "OpenViking server 就绪，索引已重建"
+                      # 写入侧接线：给 Claude Code 接 OpenViking MCP（写入通道）。
+                      # 无此步骤 agent 只会零写入，快照永远为空。
+                      claude mcp add openviking http://127.0.0.1:1933/mcp 2>/dev/null || true
+                      echo "OpenViking server 就绪，索引已重建，MCP 已接线"
           endStages:
             - name: 同步OpenViking记忆到COS
               # 工作区结束时停服→打包 AGFS→上传专用桶，下次启动据此恢复记忆产物。
@@ -124,11 +127,16 @@ $:
                   PAT='openviking''-server'
                   pkill -f "$PAT" 2>/dev/null || true
                   sleep 3
-                  # 首次流水线无历史记忆产物，viking 目录可能不存在，跳过打包而非报错
-                  if [ -d /root/.openviking/data/viking ]; then
-                    tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
+                  # 守卫用真校验：server 构造时会无条件生成整棵目录标记树
+                  # （.abstract.md/.overview.md/soul.md 均为非空），目录存在且有文件
+                  # 都不等于有记忆；只数用户真实记忆（排除点前缀标记与 soul.md）。
+                  MEM_COUNT=$(find /root/.openviking/data/viking -name '*.md' -size +0c ! -name '.*' ! -name 'soul.md' 2>/dev/null | wc -l)
+                  if [ "$MEM_COUNT" -gt 0 ]; then
+                    # vectordb（向量索引）/ _system（事务队列）/ .ovgit（快照仓库）一并备份；
+                    # 恢复侧虽有 ov reindex 兜底重建向量，但保留完整数据面更稳。
+                    tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking vectordb _system .ovgit
                   else
-                    echo "无记忆产物，跳过打包"
+                    echo "无记忆产物（${MEM_COUNT} 个文件），跳过打包"
                     exit 0
                   fi
                   tccli cos upload --bucket openviking-snapshots-1329111128 --region ap-guangzhou \
