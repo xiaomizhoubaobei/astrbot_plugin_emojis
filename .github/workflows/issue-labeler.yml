@@ -37,3 +37,7 @@ jobs:
         with:
           configuration-path: .github/issue-labeler.yml
           include-title: 1
+          # v3.5 起 enable-versioned-regex 为必填 input（README 基础示例
+          # 未列，未提供即报 Input required and not supplied）：
+          # 关闭版本化正则（与 .github/labeler*.yml 的多版本联动机制无关）。
+          enable-versioned-regex: 0
