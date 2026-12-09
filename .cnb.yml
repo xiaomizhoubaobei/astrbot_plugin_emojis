@@ -159,6 +159,18 @@ main:
             cpus: 4
           stages:
             - name: 安装 AstrBot 宿主与依赖
+              # 纯文档/纯配置无关变更跳过：CNB Stage 级 ifModify 按 PR 变更文件
+              # 过滤（官方语法，glob 数组；变更文件统计上限 300）。
+              # 代码相关路径含 api_config.json（配置即代码，改它即改插件行为）。
+              ifModify:
+                - '**.py'
+                - 'requirements*.txt'
+                - 'api_config.json'
+                - 'pytest.ini'
+                - 'conftest.py'
+                - 'tests/**'
+                - '.pre-commit-config.yaml'
+                - 'codecov.yml'
               # 整段放在同一个 script 块里：CNB 会把 script 数组用 && 拼接，
               # 多行 for 循环与后续命令拼在一起会产生 "&& unexpected" 语法错误。
               script:
@@ -181,6 +193,17 @@ main:
                     - pip install pre-commit
                     - pre-commit run --all-files
             - name: 单元测试与覆盖率
+              # 与「安装宿主」同口径 ifModify：跳过它时宿主不在、lcov 无产出，
+              # 下游 stage 独立判断必须各自把守（stage 跳过不中断链条）。
+              ifModify:
+                - '**.py'
+                - 'requirements*.txt'
+                - 'api_config.json'
+                - 'pytest.ini'
+                - 'conftest.py'
+                - 'tests/**'
+                - '.pre-commit-config.yaml'
+                - 'codecov.yml'
               # 整段放在同一个 script 块里，避免 CNB 用 && 拼接数组项时
               # 把多行内容与后续命令拼坏（同「安装宿主」阶段的坑）。
               script:
@@ -196,6 +219,17 @@ main:
                       awk 'BEGIN { RS="end_of_record"; ORS="end_of_record\n" } /LF:/ { print }' lcov.info > lcov.filtered.info
                       mv lcov.filtered.info lcov.info
             - name: 上报单测覆盖率
+              # 同口径 ifModify：上游单测被跳过时若无此过滤，
+              # breakIfNoCoverage 会因无 lcov.info 误报失败。
+              ifModify:
+                - '**.py'
+                - 'requirements*.txt'
+                - 'api_config.json'
+                - 'pytest.ini'
+                - 'conftest.py'
+                - 'tests/**'
+                - '.pre-commit-config.yaml'
+                - 'codecov.yml'
               type: testing:coverage
               options:
                     pattern: lcov.info
