@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "*.py"
+      - "**.py"   # '*' 不跨目录，原写法漏掉 tests/ 等嵌套文件
   workflow_dispatch:
 
 jobs:

@@ -3,9 +3,13 @@
 
 name: tfsec
 
+# 本仓库当前无 Terraform 文件，路径过滤使其保持休眠；一旦出现 .tf 即自动激活。
 on:
   pull_request:
     branches: [ "main" ]
+    paths:
+      - "**/*.tf"
+      - "**/*.tfvars"
 
 permissions:
   contents: read

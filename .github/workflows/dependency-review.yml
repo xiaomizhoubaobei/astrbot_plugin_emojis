@@ -11,6 +11,8 @@ name: '依赖项审查'
 on:
   pull_request:
     branches: [ "main" ]
+    paths:        # 仅依赖清单变更触发（该 action 自身只审清单 diff）
+      - 'requirements*.txt'
 
 # 如果在此工作流中使用依赖项提交操作，则需要将此权限设置为:
 #

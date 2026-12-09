@@ -7,7 +7,13 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch:
+    paths:        # 仅代码/测试/依赖变更触发；纯文档 PR 不跑全量测试
+      - '**.py'
+      - 'requirements*.txt'
+      - 'pytest.ini'
+      - 'codecov.yml'
+      - '.github/workflows/coverage.yml'
+  workflow_dispatch:   # 仍可手动 Full 触发全量
 
 # 同一分支/PR 的旧运行自动取消，避免重复上报造成徽章抖动
 concurrency:

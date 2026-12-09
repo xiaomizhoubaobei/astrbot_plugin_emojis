@@ -6,6 +6,9 @@ name: 'DevSkim 多环境分析'
 on:
   pull_request:
     branches: [ "main" ]
+    paths:        # 仅源码/依赖清单变更触发
+      - '**.py'
+      - 'requirements*.txt'
 
 permissions:
   contents: read

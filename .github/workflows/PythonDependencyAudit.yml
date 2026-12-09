@@ -6,6 +6,8 @@ name: 'Python 依赖审计'
 on:
   pull_request:
     branches: [ "main" ]
+    paths:        # 仅依赖清单变更时才有结果可审计
+      - 'requirements*.txt'
   schedule:
     - cron: '0 0 * * 0'
 

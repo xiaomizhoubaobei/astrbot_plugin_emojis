@@ -3,10 +3,14 @@ name: '安全扫描'
 on:
   push:
     branches: [ "main" ]
+    paths:
+      - '**.py'  # 仅 Python 源码变更触发；文档/配置变更不再空跑
   pull_request:
     branches: [ "main" ]
+    paths:
+      - '**.py'
   schedule:
-    - cron: '0 0 * * 1'  # 每周一运行
+    - cron: '0 0 * * 1'  # 每周一运行（全量兜底）
 
 permissions:
   contents: read
