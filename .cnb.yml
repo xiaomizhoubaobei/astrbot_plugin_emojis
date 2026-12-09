@@ -113,7 +113,10 @@ $:
                       ov reindex viking://user/default/memories --wait true
                       # 写入侧接线：给 Claude Code 接 OpenViking MCP（写入通道）。
                       # 无此步骤 agent 只会零写入，快照永远为空。
-                      claude mcp add openviking http://127.0.0.1:1933/mcp 2>/dev/null || true
+                      # 必须带 --transport http：缺省时 URL 被当 stdio 命令 spawn，
+                      # 启动即 ENOENT，MCP 静默失效（快照写入通道仍是通的，
+                      # 但 Claude Code 侧连不上，只能 ov CLI 兜底写入）。
+                      claude mcp add --transport http openviking http://127.0.0.1:1933/mcp 2>/dev/null || true
                       echo "OpenViking server 就绪，索引已重建，MCP 已接线"
           endStages:
             - name: 同步OpenViking记忆到COS
