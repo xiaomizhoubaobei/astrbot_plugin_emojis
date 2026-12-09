@@ -27,7 +27,7 @@ jobs:
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@v2.14.2
+        uses: step-security/harden-runner@v2.16.0
         with:
           egress-policy: audit
       # SHA pinning：钉到完整 commit SHA 并注释版本（docs.github.com《Secure use
