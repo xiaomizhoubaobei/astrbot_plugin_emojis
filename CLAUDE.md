@@ -68,3 +68,12 @@ python -m tests.run_coverage
 - **链上存证**：README 表 + `DEPOSIT.md` 记录蚂蚁链存证，改动版本时需按其流程另存证。
 - **导入路径大小写陷阱**：`main.py:6` 导入 `data.plugins.astrbot_plugin_emoji`（单数），而插件注册名/仓库名是 `astrbot_plugin_emojis`（复数）——本地联调解压时目录名必须保持单数，否则模块导入失败；这是上游遗留，不要「顺手统一」。
 - **两套 CI 别混淆**：`.cnb.yml` 是 CNB 云端流水线（dev 工作区 + push 镜像同步）；`.github/workflows/`（trufflehog、CodeQL 等）仅作用于 GitHub 镜像仓库，排查流水线问题时先确认改的是哪一侧。
+
+## 任务收尾记忆纪律（每次任务必做）
+
+**每次任务收尾时，自动判断本轮是否产出「跨会话仍成立」的记忆，需要则写入记忆库**（AGENTS.md §9.2 的收尾启发式；本地环境即 OpenViking 记忆库，经 `mcp__openviking__write`/`search` 读写）：
+
+- **要存**：跨会话成立的踩坑结论、调试路径。平台约定、用户长期偏好、可复用手法。
+- **不存**：逐次流水、命令日志、本次 PR 上下文、只在本仓库成立的临时信息（放 `meta_data`）。
+- **已有归属不重复**：AGENTS.md / git 提交 / `.cnb.yml` 已记录的内容/skills 的仓库文档已覆盖的，不进记忆库。
+- **每次只补新增的判断**：上轮刚判过的结论不重复判；收尾时简单汇报「本轮新增 / 未新增（判断依据一句）」，用户可否决。
