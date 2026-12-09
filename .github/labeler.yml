@@ -1,0 +1,29 @@
+# labeler 配置：官方 actions/labeler v5+ 格式（标签名 → match object 映射）。
+#
+# ⚠️ 注意：不要用网上常见的 `version: 1` + `labels` 数组写法——那是
+# srvaroa/labeler 系的格式，actions/labeler 官方动作解析不了，文件会被静默忽略。
+# 官方格式见 https://github.com/actions/labeler#create-githublabeleryml
+#
+# 命中即打标签，未命中即移除（actions/labeler 默认行为）：
+# 首次启用前，请先在仓库设置里手工创建下列标签，否则 issues 写权限缺失时
+# 应用不存在的标签会失败。
+
+# 插件核心源码（根目录两个 Python 文件；tests/ 下的测试另归 area:tests）
+area:python:
+  - changed-files:
+      - any-glob-to-any-file: ['main.py', 'emoji.py']
+
+# 文档类（根目录下全部 md：README / AGENTS / CLAUDE / 贡献指南等；仓库无 docs/ 目录）
+area:docs:
+  - changed-files:
+      - any-glob-to-any-file: ['**/*.md']
+
+# 测试（tests/ 目录全部文件）
+area:tests:
+  - changed-files:
+      - any-glob-to-any-file: ['tests/**']
+
+# 配置清单（API 指令表 / 插件 schema / 元数据 / 依赖清单 / pytest 配置）
+area:config:
+  - changed-files:
+      - any-glob-to-any-file: ['api_config.json', '_conf_schema.json', 'metadata.yaml', 'requirements*.txt', 'pytest.ini']
