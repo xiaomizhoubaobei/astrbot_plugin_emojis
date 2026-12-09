@@ -36,13 +36,13 @@ jobs:
     steps:
       # 0. 安全加固
       - name: 加固运行器
-        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
+        uses: step-security/harden-runner@v2.22.2
         with:
           egress-policy: audit
 
       # 1. 检出代码
       - name: 检出代码
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0  # 获取完整的 git 历史
 
@@ -54,7 +54,7 @@ jobs:
       #    直接 exit 1 → 整步失败 → 创建 Release 被跳过，现场只剩一句
       #    「生成证据包失败」，与真正原因（解释器版本不够）隔了很远。
       - name: 设置 Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.13'
 
@@ -285,7 +285,7 @@ jobs:
       #   3) 签名产物是 cosign v3 的 .sigstore.json 单文件，.sig + .crt 双文件形态已废弃。
       - name: 生成证据包
         id: evidence
-        uses: xiaomizhoubaobei/ci-evidence-pack@53216365066a9fe64de178ab0184539ad253e355 # v0.0.2
+        uses: xiaomizhoubaobei/ci-evidence-pack@v0.0.2
         with:
           # 收集范围：插件 zip 产物 + 发布正文 + 构建输入清单。
           include: |
@@ -303,7 +303,7 @@ jobs:
 
       # 8. 创建 GitHub Release
       - name: 创建 GitHub Release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@v3.0.3
         with:
           tag_name: ${{ steps.get_info.outputs.tag_name }}
           name: Release ${{ steps.get_info.outputs.version }}

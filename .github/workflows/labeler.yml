@@ -25,13 +25,13 @@ jobs:
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@5ef0c079ce82195b2a36a210272d6b661572d83e # v2.14.2
+        uses: step-security/harden-runner@v2.14.2
         with:
           egress-policy: audit
       # SHA pinning：钉到完整 commit SHA 并注释版本（docs.github.com《Secure use
       # of actions》推荐做法，可变 tag 存在被篡改风险）。SHA 经 GitHub API 验证：
       # v7.0.0 = bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+      - uses: actions/labeler@v7.0.0
         with:
           configuration-path: .github/labeler.yml
           dot: true

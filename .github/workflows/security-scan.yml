@@ -21,15 +21,15 @@ jobs:
 
     steps:
     - name: 加固运行器
-      uses: step-security/harden-runner@c6295a65d1254861815972266d5933fd6e532bdf # v2.11.1
+      uses: step-security/harden-runner@v2.11.1
       with:
         egress-policy: audit
 
     - name: 检出代码
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      uses: actions/checkout@v6.0.2
 
     - name: 设置 Python
-      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+      uses: actions/setup-python@v6.2.0
       with:
         python-version: '3.12'
 
@@ -43,7 +43,7 @@ jobs:
         bandit -r . -f json -o bandit-report.json || true
 
     - name: 上传 Bandit 结果
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      uses: actions/upload-artifact@v7.0.0
       with:
         name: bandit-报告
         path: bandit-report.json

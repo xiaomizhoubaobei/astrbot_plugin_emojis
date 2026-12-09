@@ -1,0 +1,24 @@
+name: Workflow Dependency Lockfile Verification
+
+# gh-actions-lock 官方 verify action：校验 .github/workflows/actions.lock
+# 与各 workflow 的 uses 引用一致、锁定项仍可达上游。
+# 与 dependabot 的 github-actions 更新流配合：升级 PR 须同步推进 pin，
+# 防止绕过锁文件把 uses 指向未审计 commit。
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7.0.1
+
+      - name: 校验锁文件
+        uses: github/gh-actions-lock@verify/v0.5.1
