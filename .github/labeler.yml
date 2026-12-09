@@ -1,0 +1,43 @@
+# labeler 配置：官方 actions/labeler v5+ 格式（标签名 → match object 映射）。
+#
+# ⚠️ 注意：不要用网上常见的 `version: 1` + `labels` 数组写法——那是
+# srvaroa/labeler 系的格式，actions/labeler 官方动作解析不了，文件会被静默忽略。
+# 官方格式见 https://github.com/actions/labeler#create-githublabeleryml
+#
+# 标签按职责域划分（对两文件仓库按文件拆 area:plugin / area:api 才有意义）：
+# 首次启用前，请先在仓库设置里手工创建下列标签，否则应用不存在的标签会失败。
+
+# 插件核心：Emojis(Star) 类、指令注册工厂、EMOJI_COMMANDS 启动加载
+area:plugin:
+  - changed-files:
+      - any-glob-to-any-file: ['main.py']
+
+# API 客户端：parse_target（At 解析+自我防御）、fetch_image（桑帛云调用）、self_text
+area:api:
+  - changed-files:
+      - any-glob-to-any-file: ['emoji.py']
+
+# 指令清单表（唯一事实来源，新增/删除指令只改此文件）
+area:data:
+  - changed-files:
+      - any-glob-to-any-file: ['api_config.json']
+
+# 测试（tests/ 全部文件：冒烟测试/AstrBot 桩/覆盖率入口）
+area:tests:
+  - changed-files:
+      - any-glob-to-any-file: ['tests/**']
+
+# 文档：README / AGENTS / CLAUDE / CHANGELOG / DEPOSIT / 贡献指南等全部 md
+area:docs:
+  - changed-files:
+      - any-glob-to-any-file: ['**/*.md']
+
+# 清单配置：插件 schema / 元数据 / 依赖 / pytest 配置 / 覆盖率配置
+area:config:
+  - changed-files:
+      - any-glob-to-any-file: ['_conf_schema.json', 'metadata.yaml', 'requirements*.txt', 'pytest.ini', 'codecov.yml']
+
+# CI/CD 与仓库设置：全部工作流 / labeler 配置 / issue 模板
+area:ci:
+  - changed-files:
+      - any-glob-to-any-file: ['.github/**']
