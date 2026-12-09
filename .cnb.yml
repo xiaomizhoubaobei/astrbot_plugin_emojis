@@ -72,7 +72,7 @@ $:
                       # ov.conf 不随快照走：从工作区注入的 DASHSCOPE_API_KEY 现场生成
                       # （ov.conf 不支持 ${VAR} 展开，只能由 shell 展开写入）
                       KEY="${DASHSCOPE_API_KEY}"
-                      printf '{\n  "service_name": "openviking-server",\n  "storage": {\n    "workspace": "/root/.openviking/data",\n    "vectordb": { "name": "context", "backend": "local" },\n    "agfs": { "backend": "local" }\n  },\n  "embedding": {\n    "dense": {\n      "provider": "dashscope",\n      "model": "text-embedding-v4",\n      "api_key": "%s",\n      "dimension": 1024,\n      "input": "text"\n    }\n  },\n  "vlm": {\n    "provider": "dashscope",\n    "model": "qwen-plus",\n    "api_key": "%s"\n  }\n}\n' "${KEY}" "${KEY}" > /root/.openviking/ov.conf
+                      printf '{\n  "service_name": "openviking-server",\n  "storage": {\n    "workspace": "/root/.openviking/data",\n    "vectordb": { "name": "context", "backend": "local" },\n    "agfs": { "backend": "local" }\n  },\n  "embedding": {\n    "dense": {\n      "provider": "dashscope",\n      "model": "qwen3.7-text-embedding",\n      "api_key": "%s",\n      "dimension": 1024,\n      "input": "text"\n    }\n  },\n  "vlm": {\n    "provider": "dashscope",\n    "model": "qwen-plus",\n    "api_key": "%s"\n  }\n}\n' "${KEY}" "${KEY}" > /root/.openviking/ov.conf
                       chmod 600 /root/.openviking/ov.conf
                       if tccli cos download --bucket openviking-snapshots-1329111128 --region ap-guangzhou \
                           --cos_key ${CNB_REPO_NAME}/agfs.tar.gz --local_path /tmp/agfs.tar.gz >/dev/null 2>&1; then
