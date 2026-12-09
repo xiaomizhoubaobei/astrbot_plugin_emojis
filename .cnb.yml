@@ -135,9 +135,7 @@ $:
                   # 都不等于有记忆；只数用户真实记忆（排除点前缀标记与 soul.md）。
                   MEM_COUNT=$(find /root/.openviking/data/viking -name '*.md' -size +0c ! -name '.*' ! -name 'soul.md' 2>/dev/null | wc -l)
                   if [ "$MEM_COUNT" -gt 0 ]; then
-                    # vectordb（向量索引）/ _system（事务队列）/ .ovgit（快照仓库）一并备份；
-                    # 恢复侧虽有 ov reindex 兜底重建向量，但保留完整数据面更稳。
-                    tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking vectordb _system .ovgit
+                    tar czf /tmp/agfs.tar.gz -C /root/.openviking/data viking
                   else
                     echo "无记忆产物（${MEM_COUNT} 个文件），跳过打包"
                     exit 0
