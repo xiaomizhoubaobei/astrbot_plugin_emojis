@@ -9,6 +9,7 @@
 [![Commit Activity](https://img.shields.io/github/commit-activity/w/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/commits/main)
 [![GitHub last commit](https://img.shields.io/github/last-commit/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/commits/main)
 [![GitHub contributors](https://img.shields.io/github/contributors/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/graphs/contributors)
+[![Codecov](https://img.shields.io/codecov/c/github/xiaomizhoubaobei/astrbot_plugin_emojis?label=%E8%A6%86%E7%9B%96%E7%8E%87)](https://codecov.io/gh/xiaomizhoubaobei/astrbot_plugin_emojis)
 ![Python Version](https://img.shields.io/badge/Python-3.12+-blue.svg)
 ![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)
 ![Status](https://img.shields.io/badge/status-active-success.svg)

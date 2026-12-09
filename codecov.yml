@@ -27,12 +27,12 @@ coverage:
 # 否则带 --flag unittests 的上传会匹配不到任何文件而被 Codecov 判为格式错误。
 flags:
   unittests:
+    # 本仓库源码即 main.py 与 emoji.py（不覆盖 tests/docs 等非业务代码，
+    # 与上方 ignore 段一致）；paths 必须匹配 coverage.xml 里的真实文件路径，
+    # 否则带 --flag unittests 的上传会匹配不到任何文件而被 Codecov 判为格式错误。
     paths:
-      - handlers/
-      - baidu/
-      - utils/
       - main.py
-      - build_release.py
+      - emoji.py
     carryforward: true
 
 # 忽略非业务代码，避免拉低口径
