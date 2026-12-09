@@ -1,5 +1,23 @@
 # AstrBot 表情包制作插件
 
+[![GitHub Repo stars](https://img.shields.io/github/stars/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/forks)
+[![GitHub watchers](https://img.shields.io/github/watchers/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/watchers)
+[![GitHub issues](https://img.shields.io/github/issues/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/issues)
+[![GitHub license](https://img.shields.io/github/license/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/blob/main/LICENSE)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/releases)
+[![Commit Activity](https://img.shields.io/github/commit-activity/w/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/commits/main)
+[![GitHub last commit](https://img.shields.io/github/last-commit/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/commits/main)
+[![GitHub contributors](https://img.shields.io/github/contributors/xiaomizhoubaobei/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis/graphs/contributors)
+![Python Version](https://img.shields.io/badge/Python-3.12+-blue.svg)
+![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)
+![Status](https://img.shields.io/badge/status-active-success.svg)
+[![Language](https://commit.cool/badge/language/XMZZUZHI/Astrbot/astrbot_plugin_emojis)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis)
+[![Repo Size](https://img.shields.io/github/repo-size/xiaomizhoubaobei/astrbot_plugin_emojis.svg)](https://github.com/xiaomizhoubaobei/astrbot_plugin_emojis)
+[![Repo Age](https://commit.cool/badge/age/XMZZUZHI/Astrbot/astrbot_plugin_emojis)](https://cnb.cool/XMZZUZHI/Astrbot/astrbot_plugin_emojis)
+[![Issue Close Rate](https://commit.cool/badge/issues/close_rate/XMZZUZHI/Astrbot/astrbot_plugin_emojis)](https://cnb.cool/XMZZUZHI/Astrbot/astrbot_plugin_emojis)
+[![PR Merge Rate](https://commit.cool/badge/pull/merge_rate/XMZZUZHI/Astrbot/astrbot_plugin_emojis)](https://cnb.cool/XMZZUZHI/Astrbot/astrbot_plugin_emojis)
+
 ## 简介
 
 基于达莉娅综合群娱插件的表情包制作插件，仅保留了@其他群员制作表情包的部分。
