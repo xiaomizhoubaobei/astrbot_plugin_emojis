@@ -61,6 +61,24 @@ $:
                       cp -r /tmp/astrbot-tmp/astrbot /workspace
                       rm -rf /tmp/astrbot-tmp
                       git clone https://github.com/AstrBotDevs/AstrBot.git
+              - name: 安装code-review-graph并建AstrBot图
+                # CRG 为 agent 提供 AstrBot 源码的结构图索引：改插件时不必整库 grep，
+                # 一次图查询即可定位 plain_result / MessageChain 等契约的调用点与影响半径。
+                # 只建 AstrBot 大仓图（890+ py 文件）；本插件自身约 150 行，不建图。
+                # 版本 pin 死在 uv tool install，避免浮动安装引入未验证的新发布。
+                # AstrBot clone 每次流水线全新，增量更新无意义，直接全量 build。
+                script:
+                    - |
+                      set -e
+                      uv tool install code-review-graph==2.4.0
+                      cd /workspace/AstrBot
+                      code-review-graph build --quiet
+                      # 与 OpenViking 同款手工接线风格：显式 claude mcp add，
+                      # 不跑 install —— 避免向 AstrBot 克隆写入 .mcp.json /
+                      # .claude/settings.json / CLAUDE.md 等文件（克隆是临时的，
+                      # 但保持工作区干净）。stdio 模式零网络，云嵌入保持默认关闭。
+                      claude mcp add code-review-graph uvx code-review-graph serve 2>/dev/null || true
+                      echo "code-review-graph 已安装，AstrBot 图已建好，MCP 已接线"
               - name: 恢复OpenViking记忆并启动
                 # 恢复上次流水线产物到本环境，再启动 server 供 agent 使用。
                 script:
