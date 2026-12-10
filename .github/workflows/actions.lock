@@ -7,67 +7,67 @@ workflows:
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-python@v6.2.0'
         - 'github/codeql-action@v4.31.9'
-        - 'step-security/harden-runner@v2.14.1'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/DevSkim.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-python@v6.2.0'
         - 'github/codeql-action@v4.39.5'
         - 'microsoft/devskim-action@v1.0.16'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/PythonDependencyAudit.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-python@v6.2.0'
         - 'pypa/gh-action-pip-audit@v1.1.0'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/Scorecard.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/upload-artifact@v7.0.0'
         - 'github/codeql-action@v4.39.5'
         - 'ossf/scorecard-action@v2.4.1'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/coverage.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
         - 'astral-sh/setup-uv@v10.4.2'
         - 'codecov/codecov-action@v7.1.1'
-        - 'step-security/harden-runner@v2.22.2'
+        - 'step-security/harden-runner@v2.22.3'
     '.github/workflows/dependency-review.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/dependency-review-action@v4.8.3'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/inclusiveness-analyzer.yml':
         - 'actions/checkout@v6.0.2'
         - 'microsoft/inclusivenessanalyzer@v1.0.1'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/issue-labeler.yml':
         - 'github/issue-labeler@v3.5'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/labeler.yml':
         - 'actions/labeler@v7.0.0'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
         - 'softprops/action-gh-release@v3.0.3'
-        - 'step-security/harden-runner@v2.22.2'
+        - 'step-security/harden-runner@v2.22.3'
         - 'xiaomizhoubaobei/ci-evidence-pack@v0.0.2'
     '.github/workflows/secret-scanning.yml':
         - 'actions/checkout@v6.0.2'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
         - 'trufflesecurity/trufflehog@v3.93.2'
     '.github/workflows/security-scan.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-python@v6.2.0'
         - 'actions/upload-artifact@v7.0.0'
-        - 'step-security/harden-runner@v2.11.1'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/stale.yml':
         - 'actions/stale@v5.2.1'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/tfsec.yml':
         - 'actions/checkout@v6.0.2'
         - 'aquasecurity/tfsec-sarif-action@v0.1.4'
         - 'github/codeql-action@v4.39.5'
-        - 'step-security/harden-runner@v2.14.2'
+        - 'step-security/harden-runner@v2.16.0'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
@@ -194,24 +194,14 @@ dependencies:
         commit: 'sha1-efb35369e0ad2afab669f228072c1b0d510eae64'
         owner_id: 2242
         repo_id: 204253808
-    'step-security/harden-runner@v2.11.1':
-        ref: 'v2.11.1'
-        commit: 'sha1-c6295a65d1254861815972266d5933fd6e532bdf'
+    'step-security/harden-runner@v2.16.0':
+        ref: 'v2.16.0'
+        commit: 'sha1-fa2e9d605c4eeb9fcad4c99c224cee0c6c7f3594'
         owner_id: 88700172
         repo_id: 422287306
-    'step-security/harden-runner@v2.14.1':
-        ref: 'v2.14.1'
-        commit: 'sha1-e3f713f2d8f53843e71c69a996d56f51aa9adfb9'
-        owner_id: 88700172
-        repo_id: 422287306
-    'step-security/harden-runner@v2.14.2':
-        ref: 'v2.14.2'
-        commit: 'sha1-5ef0c079ce82195b2a36a210272d6b661572d83e'
-        owner_id: 88700172
-        repo_id: 422287306
-    'step-security/harden-runner@v2.22.2':
-        ref: 'v2.22.2'
-        commit: 'sha1-dc2769abcc0fcfbadfc1df54081c1608579ef6b2'
+    'step-security/harden-runner@v2.22.3':
+        ref: 'v2.22.3'
+        commit: 'sha1-46b06cea07f9e64621fdf066ba77ac6915163d43'
         owner_id: 88700172
         repo_id: 422287306
     'trufflesecurity/trufflehog@v3.93.2':

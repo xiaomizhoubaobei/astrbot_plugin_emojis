@@ -34,7 +34,7 @@ jobs:
 
     steps:
     - name: 加固运行器（审计所有出站调用）
-      uses: step-security/harden-runner@v2.14.1
+      uses: step-security/harden-runner@v2.16.0
       with:
         egress-policy: audit
 

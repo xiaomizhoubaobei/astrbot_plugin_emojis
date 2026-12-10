@@ -39,7 +39,7 @@ jobs:
     steps:
       # 与仓库其余工作流一致：内联 harden-runner，审计出网调用，记录但不阻断。
       - name: 加固运行器 (审计全部出网调用)
-        uses: step-security/harden-runner@v2.22.2
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
 
