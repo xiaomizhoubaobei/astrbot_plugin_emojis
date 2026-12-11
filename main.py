@@ -1,10 +1,9 @@
 import json
 import os
 
-from data.plugins.astrbot_plugin_emoji import emoji
-
 from astrbot.api.all import *
 from astrbot.api.event import AstrMessageEvent, filter
+from data.plugins.astrbot_plugin_emoji import emoji
 
 
 def _load_emoji_commands() -> list:

@@ -64,6 +64,7 @@ async def test_parse_target_without_at_returns_none(make_event, monkeypatch):
 async def test_fetch_image_returns_image_on_200(patch_aiohttp):
     """HTTP 200 时回 Image 组件（真实契约：file 是 base64:// URI）。"""
     from astrbot.api.all import Image
+
     from tests.fakes import FakeAiohttpSession, FakeResponse
 
     URL = emoji.load_api_config()["摸头"]
