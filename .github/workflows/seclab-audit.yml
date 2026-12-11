@@ -1,0 +1,90 @@
+name: SecLab 审计 (seclab-taskflow-agent)
+
+# 用 GitHubSecurityLab 的 seclab-taskflow-agent 框架 + seclab-taskflows 资产包
+# 对本仓库跑一遍声明式安全审计 taskflow，输出审计结论。
+#
+# 设计取舍：
+# - 每周定时 + 手动双入口：审计 taskflow 按小时计费且耗时数小时（上游 README
+#   明言），不宜绑 PR/push 自动跑；定时 cadence 固定成本可控，紧急场景手动补跑。
+#   cron 运行用 inputs 默认值（本仓库自身），仅手动触发可自定义目标/advisory。
+# - 框架本体与资产包从源码浅克隆并 editable 安装（两者锁步发布，tag 节奏
+#   不保证对齐，配合安装保证脚本/资产齐全）；审计目标仓库经 GH API 拉取，
+#   只需只读 GITHUB_TOKEN。生产长期用建议改用两包 PyPI pin + uv.lock。
+# - AI_API_TOKEN 为 GitHub Copilot API token，必须在仓库 Secrets 预置；
+#   未配置时在运行开头即失败，不会产生意外计费。
+
+on:
+  # 每周一 12:00 UTC 定时审计（cron 运行用 inputs 的默认值，无自定义输入）
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:   # 仍可手动触发，自定义目标/advisory
+    inputs:
+      target:
+        description: '审计目标仓库（owner/repo）'
+        required: false
+        default: 'XMZZUZHI/Astrbot/astrbot_plugin_emojis'
+      advisory:
+        description: '附加 advisory 模式（拉取 GHSA 分析）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seclab-audit-${{ github.ref }}
+  cancel-in-progress: false   # 审计耗时长，手动排队串行跑，避免并发计费
+
+jobs:
+  audit:
+    name: SecLab 审计 (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 330      # 上游 README：审计按小时计；给足上限内余量
+    env:
+      GH_TOKEN: ${{ github.token }}          # 只读，审计拉源码够用
+      AI_API_TOKEN: ${{ secrets.AI_API_TOKEN }}   # Copilot API token（必须预置）
+    steps:
+      - name: 检查 AI_API_TOKEN 是否已配置
+        run: |
+          if [ -z "$AI_API_TOKEN" ]; then
+            echo "::error::secrets.AI_API_TOKEN 未配置：SecLab 审计需要 Copilot API token，请在仓库 Settings → Secrets and variables → Actions 添加后重跑。"
+            exit 1
+          fi
+          echo "AI_API_TOKEN 已配置（长度 ${#AI_API_TOKEN}）"
+
+      - name: 克隆框架与资产包（锁步发布，浅克隆）
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/GitHubSecurityLab/seclab-taskflow-agent.git agent
+          git clone --depth 1 https://github.com/GitHubSecurityLab/seclab-taskflows.git taskflows
+
+      - name: 安装运行时与资产包
+        run: |
+          set -e
+          python3 --version
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet -e agent
+          python3 -m pip install --quiet -e taskflows
+          python3 -c "import seclab_taskflow_agent, seclab_taskflows; print('安装完成')"
+
+      - name: 运行审计 taskflow
+        working-directory: taskflows
+        run: |
+          set -e
+          ADVISORY_FLAG=""
+          if [ "${{ inputs.advisory }}" = "true" ]; then
+            ADVISORY_FLAG="--advisory"
+          fi
+          bash scripts/audit/run_audit.sh "${{ inputs.target }}" $ADVISORY_FLAG
+
+      - name: 上传审计产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seclab-audit-result
+          path: |
+            taskflows/**/audit_result*.db
+            taskflows/**/*.log
+          retention-days: 30
+          if-no-files-found: warn
