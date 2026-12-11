@@ -80,7 +80,7 @@ jobs:
 
       - name: 上传审计产物
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: seclab-audit-result
           path: |

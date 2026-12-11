@@ -51,6 +51,8 @@ workflows:
         - 'softprops/action-gh-release@v3.0.3'
         - 'step-security/harden-runner@v2.22.3'
         - 'xiaomizhoubaobei/ci-evidence-pack@v0.0.2'
+    '.github/workflows/seclab-audit.yml':
+        - 'actions/upload-artifact@v4.6.2'
     '.github/workflows/secret-scanning.yml':
         - 'actions/checkout@v6.0.2'
         - 'step-security/harden-runner@v2.16.0'
@@ -114,6 +116,11 @@ dependencies:
         repo_id: 200437066
     'actions/upload-artifact@v4':
         ref: 'v4'
+        commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
+        owner_id: 44036562
+        repo_id: 192625955
+    'actions/upload-artifact@v4.6.2':
+        ref: 'v4.6.2'
         commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
         owner_id: 44036562
         repo_id: 192625955
