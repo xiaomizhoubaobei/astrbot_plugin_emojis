@@ -43,7 +43,7 @@ jobs:
         bandit -r . -f json -o bandit-report.json || true
 
     - name: 上传 Bandit 结果
-      uses: actions/upload-artifact@v7.0.0
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: bandit-报告
         path: bandit-report.json
